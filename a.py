@@ -1,120 +1,123 @@
 class BankAccount:
-	bank_account_list = []
-	def __init__(self,name,balance,isPremium = False):
-		if balance>=200:
-			self.name = name
-			self.account_no = len(self.bank_account_list)+1
-			self.balance = balance
-			self.isPremium = isPremium
-			self.history = []
-			self.bank_account_list.append(self)
-		else:
-			print("You have to deposit 200 or greater in order to create account")
+  __bank_account_list = []
+  def __init__(self,name,balance:int):
+    self.name = name
+    self.balance = balance
+    self.account_no = len(self.__bank_account_list)+1
+    self.history = []
+    self.__bank_account_list.append(self)
 
-	def deposit(self):
-		depo_amount = int(input("Enter the amount to be deposited: "))
-		self.balance+=depo_amount
-	def checkHistory(self):
-		for history in self.history:
-			print(history)
-	def transfer(self,account,amount):
-		receiver = None
-		for acc in self.bank_account_list:
-			if account == acc.account_no:
-				receiver = acc
-				if amount<=self.balance-200:
-					if receiver.isPremium:
-						if receiver.loan_amount>0:
-							receiver.balance+=amount
-							self.balance-=amount
-							receiver.history.append({
-								"Function":"Receive",
-								"Amount":amount,
-								"From":self.name
-							})
-							self.history.append({
-								"Function":"Send",
-								"Amount":amount,
-								"To":receiver.name
-							})
-				else:
-					print("You have insufficient balance!")
-		if receiver == None:
-			print("No account found")
-	def withdrawl(self,amount):
-		if amount<self.balance-200:
-			self.balance-=amount
-			print(f"Withdrawn: {amount}")
-		else:
-			print("You have to keep your balance above 200 otherwise some amount will be taken from your account as penalty!")
-	def check_balance(self):
-		print(f"Your available balance: {self.balance}")
-	def display(self):
-		print(f"Name: {self.name}\nAccount_no: {self.account_no}\nAvailable_balance: {self.balance}")
+  def withdrawl(self):
+    withdrawl_amount = int(input("Enter the amount you want to take: "))
+    if withdrawl_amount<=self.balance:
+      self.balance-=withdrawl_amount
+      self.history.append({
+        'Action':'Withdraw',
+        'Amount':withdrawl_amount,
+        'Available Balance':self.balance
+      })
+    else:
+      print('You are taking more than you have!')
+  
+  def checkHsitory(self):
+    for i,j in enumerate(self.history):
+      print(i+1,". ",j)
+  def deposit(self):
+    deposit_amount = int(input("Enter the amount you want to deposit: "))
+    if deposit_amount>0:
+      self.balance+=deposit_amount
+      self.history.append({
+        'Aciton':'Deposit',
+        'Amount':deposit_amount,
+        'Available Balance':self.balance
+      })
+    else:
+      print('Are you serious man!')
+  def transfer(self):
+    receiver_account_no = int(input('Enter the account no of receiver: '))
+    transfer_amount = int(input("Enter the amount to be transferred: "))
+    receiver = False
+    for i in self.__bank_account_list:
+      if receiver_account_no == i.account_no:
+        receiver = i
+        if transfer_amount<=self.balance:
+          self.balance-=transfer_amount
+          if isinstance(receiver,PremiumAccount):
+            if transfer_amount>receiver.loan:
+              transfer_amount-=receiver.loan
+              receiver.loan = 0
+              receiver.balance += transfer_amount
+            elif transfer_amount==receiver.loan:
+              receiver.loan=0
+            elif transfer_amount<receiver.loan:
+              receiver.loan-=transfer_amount
+            else:
+              receiver.balance+=transfer_amount
+            receiver.history.append({
+              'Action':'Receive',
+              'Amount':transfer_amount,
+              'From':self.name,
+              'Available Balance':receiver.balance,
+              'Loan Amount':receiver.loan
+            })
+          else:
+            receiver.balance+=transfer_amount      
+            receiver.history.append({
+              'Action':'Receive',
+              'Amount':transfer_amount,
+              'From':self.name,
+              'Available Balance':receiver.balance
+            })        
+          self.history.append({
+            'Action':'Send',
+            'Amount':transfer_amount,
+            'To':receiver.name,
+            'Available Balance':self.balance
+          })
+        else:
+          print(f"You don't have enough money\nAvail balance: {self.balance}\nAmount to be Transferred: {transfer_amount}")
+    if not receiver:
+      print("Account no. not found!")
+  def display(self):
+    print(f"Name: {self.name}\nAccount No.: {self.account_no}\nBalance: {self.balance}")
+
 
 class PremiumAccount(BankAccount):
-	credit_limit = 5000
-	def __init__(self, name, balance):
-		self.loan_amount = 0
-		self.isPremium = True
-		super().__init__(name, balance)
-	def withdrawl(self,amount):
-		if amount <= self.balance:
-			self.balance-=amount
-			print(f"Withdrawn: {amount}")
-		elif amount <= self.credit_limit+self.balance:
-			self.loan_amount += amount-self.balance
-			self.balance=0
-		else:
-			print("You are exceeding you creadit limit + balance!")
-	def display(self):
-		super().display()
-		print(f"Loan amount: {self.loan_amount}")
-	def transfer(self, account, amount):
-		receiver = None
-		for acc in self.bank_account_list:
-			if account == acc.account_no:
-				receiver = acc
-				if amount<=self.balance:
-					receiver.balance+=amount
-					self.balance-=amount
-					receiver.history.append({
-						"Function":"Receive",
-						"Amount":amount,
-						"From":self.name
-					})
-					self.history.append({
-						"Function":"Send",
-						"Amount":amount,
-						"To":receiver.name
-					})
-				elif amount <= self.credit_limit+self.balance:
-					self.loan_amount += amount-self.balance
-					self.balance=0
-					receiver.balance+=amount
-					receiver.history.append({
-						"Function":"Receive",
-						"Amount":amount,
-						"From":self.name
-					})
-					self.history.append({
-						"Function":'Send',
-						"Amount":amount,
-						"To":receiver.name,
-						"Loan amount":self.loan_amount
-					})
-				else:
-					print("You are exceeding you creadit limit + balance!")
-		if receiver == None:
-			print("No account found")
+  def __init__(self, name, balance):
+    super().__init__(name, balance)
+    self.loan = 0
+  
+  def takeLoan(self):
+    loan_amount = int(input("Enter the amount of loan you want to take: "))
+    self.loan+=loan_amount
+    self.history.append({
+      'Action':'Loan Taken',
+      'Amount':loan_amount,
+      'Loan to be cleared':self.loan
+    })
+  
+  def deposit(self):
+    deposit_amount = int(input("Enter the amount to be deposited: "))
+    if deposit_amount>0 and deposit_amount>self.loan:
+      deposit_amount-=self.loan
+      self.loan=0
+      self.balance+=deposit_amount
+    elif deposit_amount==self.loan:
+      self.loan=0
+    elif deposit_amount<self.loan:
+      self.loan-=deposit_amount
+    else:
+      self.balance+=deposit_amount
+    self.history.append({
+      'Action':'Deposit',
+      'Amount':deposit_amount,
+      'Loan to be cleared':self.loan,
+      'Available Balance':self.balance
+    })
 
-p1 = BankAccount('Sayan',2000)
-p2 = PremiumAccount('Nishant',3000)
-
-p1 = BankAccount('Sayan', 2000)
-p2 = PremiumAccount('Nishant', 300)
-
-p2.transfer(1, 700)  # credit use hoga
-p1.checkHistory()
-p2.checkHistory()
+p1 = BankAccount("Sayan", 2000)
+p2 = PremiumAccount("Nishant", 500)
+p2.takeLoan()    # 300 loan lo
+p1.transfer()    # p2 ko 300 bhejo — loan clear ho jaaye
+p2.checkHsitory()
 p2.display()
