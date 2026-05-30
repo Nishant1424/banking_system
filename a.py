@@ -117,7 +117,7 @@ class PremiumAccount(BankAccount):
 
 p1 = BankAccount("Sayan", 2000)
 p2 = PremiumAccount("Nishant", 500)
-p2.takeLoan()    # 300 loan lo
-p1.transfer()    # p2 ko 300 bhejo — loan clear ho jaaye
+p2.takeLoan()    
+p1.transfer()    
 p2.checkHsitory()
 p2.display()
